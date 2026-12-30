@@ -253,8 +253,22 @@ class BookingController extends Controller
             ['name' => $data['customer']['name'], 'phone' => $data['customer']['phone'] ?? null],
         );
 
+        /**
+         * @var array{
+         *     variant_id: int,
+         *     edd: string,
+         *     expected_birth_type: string,
+         *     is_twins: bool,
+         *     recipient_name?: ?string,
+         *     address: array{line1: string, line2: ?string, postcode: string, notes: ?string},
+         *     diet: array{allergies?: array<int,string>, exclusions?: array<int,string>, notes?: ?string},
+         *     addons?: array<int, array{addon_id: int, qty: int}>,
+         * } $submissionData
+         */
+        $submissionData = $data;
+
         try {
-            $booking = $this->bookings->submit($customer, $data, Auth::guard('web')->user());
+            $booking = $this->bookings->submit($customer, $submissionData, Auth::guard('web')->user());
         } catch (CapacityFullException $e) {
             return back()->withErrors(['edd' => $e->getMessage()])->withInput();
         }
