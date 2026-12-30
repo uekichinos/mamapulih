@@ -4,7 +4,6 @@ use App\Domain\Kitchen\BookingDayGenerator;
 use App\Domain\Kitchen\PrepSheetService;
 use App\Models\Dish;
 use App\Models\RotationDay;
-use Illuminate\Support\Carbon;
 
 it('counts portions per dish for the date', function () {
     $booking = kitchenTestBooking('lunch', 7);
@@ -15,7 +14,7 @@ it('counts portions per dish for the date', function () {
 
     app(BookingDayGenerator::class)->generateFor($booking);
 
-    $meals = app(PrepSheetService::class)->forDate(Carbon::parse('2026-12-01'));
+    $meals = app(PrepSheetService::class)->forDate($booking->start_date->copy());
 
     expect($meals['lunch'][$dish->id]['count'])->toBe(1);
     expect($meals['lunch'][$dish->id]['substituted'])->toBe(0);
@@ -37,7 +36,7 @@ it('substitutes the dish for a customer with a matching exclusion', function () 
 
     app(BookingDayGenerator::class)->generateFor($booking);
 
-    $meals = app(PrepSheetService::class)->forDate(Carbon::parse('2026-12-01'));
+    $meals = app(PrepSheetService::class)->forDate($booking->start_date->copy());
 
     expect($meals['lunch'])->toHaveKey($substitute->id);
     expect($meals['lunch'][$substitute->id]['count'])->toBe(1);
@@ -56,7 +55,7 @@ it('does not substitute when the customer has no matching exclusion', function (
 
     app(BookingDayGenerator::class)->generateFor($booking);
 
-    $meals = app(PrepSheetService::class)->forDate(Carbon::parse('2026-12-01'));
+    $meals = app(PrepSheetService::class)->forDate($booking->start_date->copy());
 
     expect($meals['lunch'][$dish->id]['count'])->toBe(1);
     expect($meals['lunch'][$dish->id]['substituted'])->toBe(0);

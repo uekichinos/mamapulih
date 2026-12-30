@@ -8,7 +8,6 @@ use App\Models\MenuRotation;
 use App\Models\Package;
 use App\Models\Zone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /*
@@ -169,7 +168,7 @@ function kitchenTestBooking(string $mealPlan = 'lunch_dinner', int $durationDays
         'customer_id' => $customer->id, 'zone_id' => $zone->id, 'line1' => 'x', 'postcode' => '40000',
     ]);
 
-    $start = Carbon::parse('2026-12-01');
+    $start = now()->startOfDay();
     $end = $start->copy()->addDays($durationDays - 1);
 
     return Booking::query()->create([

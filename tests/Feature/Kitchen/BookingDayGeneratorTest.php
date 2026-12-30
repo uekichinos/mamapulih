@@ -2,7 +2,6 @@
 
 use App\Domain\Kitchen\BookingDayGenerator;
 use App\Models\ClosureDay;
-use Illuminate\Support\Carbon;
 
 it('generates one booking_day with two deliveries per day for lunch_dinner', function () {
     $booking = kitchenTestBooking('lunch_dinner', 7);
@@ -26,11 +25,12 @@ it('generates only a lunch delivery for lunch-only meal plans', function () {
 
 it('marks a closure date inside the window as skipped with no deliveries', function () {
     $booking = kitchenTestBooking('lunch', 7);
-    ClosureDay::query()->create(['date' => '2026-12-03', 'scope' => 'all', 'source' => 'manual']);
+    $closureDate = $booking->start_date->copy()->addDays(2)->toDateString();
+    ClosureDay::query()->create(['date' => $closureDate, 'scope' => 'all', 'source' => 'manual']);
 
     app(BookingDayGenerator::class)->generateFor($booking);
 
-    $closed = $booking->bookingDays()->where('date', '2026-12-03')->first();
+    $closed = $booking->bookingDays()->where('date', $closureDate)->first();
     expect($closed->status)->toBe('skipped');
     expect($closed->deliveries()->count())->toBe(0);
 });
@@ -39,7 +39,7 @@ it('extends the tail with new scheduled days without duplicating existing ones',
     $booking = kitchenTestBooking('lunch', 7);
     app(BookingDayGenerator::class)->generateFor($booking);
 
-    app(BookingDayGenerator::class)->extendTail($booking, Carbon::parse('2026-12-08'), Carbon::parse('2026-12-09'));
+    app(BookingDayGenerator::class)->extendTail($booking, $booking->start_date->copy()->addDays(7), $booking->start_date->copy()->addDays(8));
 
     expect($booking->bookingDays()->count())->toBe(9);
 });

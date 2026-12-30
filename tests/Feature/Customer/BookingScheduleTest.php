@@ -19,7 +19,7 @@ it('shows the schedule with resolved dishes for an active booking', function () 
     $this->actingAs($booking->customer, 'customers')
         ->get(route('customer.my-booking.schedule', $booking))
         ->assertInertia(fn ($page) => $page
-            ->where('days.0.date', '2026-12-01')
+            ->where('days.0.date', $booking->start_date->toDateString())
             ->where('days.0.meals.0.dish.name.en', 'Chicken rice')
             ->where('days.0.meals.1.dish.name.en', 'Fish soup')
         );

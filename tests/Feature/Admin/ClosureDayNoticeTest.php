@@ -20,18 +20,19 @@ it('shifts an active booking end date by one day and lets admin notify the custo
     $booking = kitchenTestBooking('lunch', 7);
     app(BookingDayGenerator::class)->generateFor($booking);
     $originalEnd = $booking->end_date->copy();
+    $closureDate = $booking->start_date->copy()->addDays(2)->toDateString();
 
     $this->actingAs($owner)->post(route('admin.closure-days.store'), [
-        'date' => '2026-12-03',
+        'date' => $closureDate,
         'scope' => 'all',
         'reason' => 'Public holiday',
     ])->assertRedirect();
 
     $booking->refresh();
     expect($booking->end_date->toDateString())->toBe($originalEnd->copy()->addDay()->toDateString());
-    expect($booking->bookingDays()->where('date', '2026-12-03')->first()->status)->toBe('skipped');
+    expect($booking->bookingDays()->where('date', $closureDate)->first()->status)->toBe('skipped');
 
-    $closureDay = ClosureDay::query()->where('date', '2026-12-03')->first();
+    $closureDay = ClosureDay::query()->where('date', $closureDate)->first();
 
     $this->actingAs($owner)->post(route('admin.closure-days.notify', $closureDay))->assertRedirect();
 
@@ -52,12 +53,15 @@ it('extends the projected period for a booking that has not started yet', functi
         'customer_id' => $customer->id, 'zone_id' => $zone->id, 'line1' => 'x', 'postcode' => '40000',
     ]);
 
+    $start = now()->addDays(10)->startOfDay();
+    $end = $start->copy()->addDays(6);
+
     $booking = Booking::query()->create([
         'ref_no' => 'BK-'.uniqid(),
         'customer_id' => $customer->id,
         'variant_id' => $variant->id,
         'address_id' => $address->id,
-        'edd' => '2026-12-10',
+        'edd' => $start->toDateString(),
         'expected_birth_type' => 'normal',
         'duration_days' => 7,
         'meal_plan' => 'lunch',
@@ -66,16 +70,16 @@ it('extends the projected period for a booking that has not started yet', functi
         'price_sen' => 35000,
         'daily_rate_sen' => 5000,
         'policy_snapshot' => [],
-        'projected_period' => '[2026-12-10,2026-12-16]',
+        'projected_period' => "[{$start->toDateString()},{$end->toDateString()}]",
     ]);
 
     $this->actingAs($owner)->post(route('admin.closure-days.store'), [
-        'date' => '2026-12-12',
+        'date' => $start->copy()->addDays(2)->toDateString(),
         'scope' => 'all',
     ]);
 
-    // The stored "[2026-12-10,2026-12-16]" normalizes to an exclusive upper
-    // bound of 2026-12-17; shifting by the one new closure day pushes it to 18.
+    // The stored period normalizes to an exclusive upper bound of $end+1;
+    // shifting by the one new closure day pushes it to $end+2.
     $raw = DB::selectOne('select upper(projected_period) as upper from bookings where id = ?', [$booking->id]);
-    expect($raw->upper)->toBe('2026-12-18');
+    expect($raw->upper)->toBe($end->copy()->addDays(2)->toDateString());
 });

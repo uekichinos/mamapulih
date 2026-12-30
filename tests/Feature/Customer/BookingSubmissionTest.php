@@ -121,6 +121,7 @@ it('still rejects at final submit if the zone was removed after the details step
 
 it('shows the slot as full and suggests the next available date once regular capacity is reached', function () {
     [$variant] = bookingCatalog();
+    $edd = now()->addDays(30)->toDateString();
 
     foreach (range(1, 4) as $i) {
         $owner = Customer::factory()->create();
@@ -130,7 +131,7 @@ it('shows the slot as full and suggests the next available date once regular cap
             'is_twins' => false,
         ]);
         $this->actingAs($owner, 'customers')->post(route('customer.booking.slot'), [
-            'edd' => '2026-12-01',
+            'edd' => $edd,
         ]);
         $this->actingAs($owner, 'customers')->post(route('customer.booking.details'), [
             'address' => ['line1' => 'No 1, Jalan Test', 'postcode' => '40000'],
@@ -147,10 +148,10 @@ it('shows the slot as full and suggests the next available date once regular cap
     ]);
 
     $response = $this->actingAs($customer, 'customers')->post(route('customer.booking.slot'), [
-        'edd' => '2026-12-01',
+        'edd' => $edd,
     ]);
 
     $response->assertInertia(fn ($page) => $page
         ->where('full', true)
-        ->where('nextAvailable', '2026-12-08'));
+        ->where('nextAvailable', now()->addDays(30 + $variant->duration_days)->toDateString()));
 });
