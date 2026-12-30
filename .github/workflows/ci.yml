@@ -6,8 +6,6 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-  schedule:
-    - cron: '0 18 * * *' # 2am Malaysia time
   workflow_dispatch:
 
 permissions:
